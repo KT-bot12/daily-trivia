@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.6.0] - 2026-12-16
+
+### 修正
+- **新增題目不再打亂每日題目**：原本每天的題目是「日期 ÷ 題庫數量」取餘數，只要題庫多一題，今天和每一天的題目都會整個換掉。改為穩定排程：既有 62 則的播出順序與 v2.5.0 完全相同；新題加在 `facts.json` 最後並填 `addedOn`，從隔天起優先播出，不影響今天與過去日期。
+- **離線時版面與圖示正常顯示**：Tailwind 樣式與 lucide 圖示原本從外部 CDN 載入，離線時不會被快取，導致版面跑掉。改為專案內預先產生的 `assets/vendor/tailwind.css` 與 `assets/vendor/lucide.min.js`，並加入 Service Worker 快取清單。
+
+### 維護
+- `scripts/validate_facts.py` 新增 `addedOn` 日期格式與題目順序檢查。
+- Service Worker 快取版本更新為 `daily-trivia-v2.6.0`；離線時只有網頁導覽會退回 `index.html`。
+
 ## [2.5.0] - 2026-11-22
 
 ### 新增功能（互動體驗與題庫大升級）

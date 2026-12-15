@@ -18,21 +18,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
   <link id="pwaManifestLink" rel="manifest" href="./manifest.json" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Inter"', '"Noto Sans TC"', '"PingFang TC"', '"Microsoft JhengHei"', 'system-ui', '-apple-system', 'sans-serif'],
-            serif: ['"Noto Serif TC"', 'Georgia', 'serif']
-          }
-        }
-      }
-    };
-  </script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <!-- 樣式與圖示改用專案內的檔案，離線時也能正常顯示（重新產生方式見 README） -->
+  <link rel="stylesheet" href="./assets/vendor/tailwind.css" />
+  <script src="./assets/vendor/lucide.min.js"></script>
   <style>
     body {
       font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
@@ -468,7 +456,7 @@
     </section>
 
     <footer class="mt-10 pt-6 border-t border-stone-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-400 dark:text-slate-500">
-      <div>每日冷知識 Daily Trivia <span class="font-mono">v2.5.0</span>・支援離線 PWA 與維基百科即時查證</div>
+      <div>每日冷知識 Daily Trivia <span class="font-mono">v2.6.0</span>・支援離線 PWA 與維基百科即時查證</div>
       <div class="flex items-center gap-3">
         <span class="hidden sm:inline">快捷鍵：←/→ 切日期・R 隨機・S 朗讀</span><span>維基百科即時資料依 CC BY-SA 授權</span>
         <a href="https://github.com/KT-bot12/daily-trivia" target="_blank" rel="noopener noreferrer" class="hover:text-stone-700 dark:hover:text-slate-300 underline">GitHub 原始碼</a>
@@ -2118,10 +2106,85 @@
       return d;
     }
 
+    // 穩定排程：新增題目不會打亂今天與過去日期的題目。
+    // - 沒有 addedOn 的題目是「基礎題庫」，排程與 v2.5.0 完全相同（錨點 2026-11-13 的 epoch 日數可被 62 整除）。
+    // - 新題請「加在 facts.json 最後面」並填 addedOn（YYYY-MM-DD，通常填新增當天）。
+    //   題目從 addedOn 的隔天起才會進入排程，所以當天加題不會換掉當天的題目。
+    // - 排程規則：新題在加入隔天起優先播出；其餘每一輪依陣列順序播出「本輪還沒播過」的題目，全部播完才開始下一輪。
+    // - 請勿刪除或調換既有題目的順序，否則排程會改變。
+    const SCHEDULE_ANCHOR_EPOCH_DAY = 20770; // 2026-11-13
+    const scheduleCache = { facts: null, byDay: new Map() };
+
+    function toEpochDay(dateObj) {
+      return Math.floor(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()) / 86400000);
+    }
+
+    function parseAddedOnEpochDay(fact) {
+      if (!fact || typeof fact.addedOn !== 'string') return null;
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fact.addedOn);
+      if (!m) return null;
+      return Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
+    }
+
     function getDayIndexForDate(dateObj) {
-      const epochDays = Math.floor(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()) / 86400000);
       const len = FACTS.length;
-      return ((epochDays % len) + len) % len;
+      if (len === 0) return 0;
+      if (scheduleCache.facts !== FACTS) {
+        scheduleCache.facts = FACTS;
+        scheduleCache.byDay = new Map();
+      }
+      const epochDay = toEpochDay(dateObj);
+      if (scheduleCache.byDay.has(epochDay)) return scheduleCache.byDay.get(epochDay);
+
+      const addedOn = FACTS.map(parseAddedOnEpochDay);
+      const baseIdx = [];
+      addedOn.forEach((d, i) => { if (d === null) baseIdx.push(i); });
+      const hasLaterFacts = baseIdx.length < len;
+
+      let result;
+      if (baseIdx.length === 0) {
+        // 全部題目都有 addedOn（例如備用題庫被改寫）時，退回簡單輪替
+        result = ((epochDay % len) + len) % len;
+      } else if (!hasLaterFacts || epochDay <= SCHEDULE_ANCHOR_EPOCH_DAY) {
+        // 只有基礎題庫，或錨點之前的日期：與 v2.5.0 相同的輪替
+        const b = baseIdx.length;
+        result = baseIdx[(((epochDay - SCHEDULE_ANCHOR_EPOCH_DAY) % b) + b) % b];
+      } else {
+        // 從錨點逐日模擬，題庫只包含當天之前已加入的題目
+        const shown = new Set();
+        const everShown = new Set();
+        let pick = baseIdx[0];
+        for (let day = SCHEDULE_ANCHOR_EPOCH_DAY; day <= epochDay; day++) {
+          let candidate = -1;
+          let anyEligible = false;
+          // 新加入、還沒播過的題目優先（加題的隔天就會看到）
+          for (let i = 0; i < len; i++) {
+            const a = addedOn[i];
+            if (a !== null && a < day && !everShown.has(i)) { candidate = i; break; }
+          }
+          for (let i = 0; i < len && candidate === -1; i++) {
+            const a = addedOn[i];
+            if (a !== null && a >= day) continue;
+            anyEligible = true;
+            if (!shown.has(i)) { candidate = i; break; }
+          }
+          if (candidate !== -1) anyEligible = true;
+          if (!anyEligible) continue;
+          if (candidate === -1) {
+            shown.clear();
+            for (let i = 0; i < len; i++) {
+              const a = addedOn[i];
+              if (a === null || a < day) { candidate = i; break; }
+            }
+          }
+          shown.add(candidate);
+          everShown.add(candidate);
+          pick = candidate;
+        }
+        result = pick;
+      }
+      scheduleCache.byDay.set(epochDay, result);
+      return result;
     }
 
     function formatChineseDate(dateObj) {
