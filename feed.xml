@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>每日冷知識・維基新知庫</title>
+<link>https://kt-bot12.github.io/daily-trivia/</link>
+<description>每天自動從維基百科「你知道嗎？」收錄的新知，附條目連結。</description>
+<language>zh-TW</language>
+<lastBuildDate>Wed, 16 Dec 2026 00:00:00 +0800</lastBuildDate>
+</channel>
+</rss>

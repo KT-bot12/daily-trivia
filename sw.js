@@ -1,8 +1,9 @@
-const CACHE_NAME = 'daily-trivia-v2.6.0';
+const CACHE_NAME = 'daily-trivia-v3.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',
   './facts.json',
+  './facts-auto.json',
   './manifest.json',
   './assets/icon-192.png',
   './assets/icon-512.png',

@@ -94,6 +94,11 @@
           <i data-lucide="zap" class="w-4 h-4"></i>
           <span>快問快答</span>
         </button>
+        <button data-tab="library" type="button" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="library" class="w-4 h-4"></i>
+          <span>新知庫</span>
+          <span id="desktopAutoBadge" class="hidden ml-0.5 text-xs px-1.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 font-semibold">0</span>
+        </button>
         <button data-tab="saved" type="button" class="nav-tab px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
           <i data-lucide="bookmark" class="w-4 h-4"></i>
           <span>我的收藏</span>
@@ -261,6 +266,31 @@
           <span class="text-xs text-stone-400 dark:text-slate-500">點擊直接閱讀</span>
         </div>
         <div id="relatedFactsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- v3.0.0: Auto-growing Wikipedia DYK library (latest) -->
+      <section id="autoHighlightSection" class="bg-white dark:bg-slate-900 border border-stone-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
+                <i data-lucide="sprout" class="w-3 h-3"></i>
+                <span>每天自動長大</span>
+              </span>
+              <span id="autoHighlightMeta" class="text-xs font-mono text-stone-400 dark:text-slate-500"></span>
+            </div>
+            <h2 class="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+              <i data-lucide="library" class="w-4 h-4 text-sky-500"></i>
+              <span>維基新知庫・最新收錄</span>
+            </h2>
+          </div>
+          <button data-tab="library" type="button" class="self-start sm:self-auto min-h-[38px] px-3.5 py-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-semibold text-sky-800 dark:text-sky-300 inline-flex items-center gap-1.5 transition-colors">
+            <span>打開新知庫</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div id="autoHighlightBanner" class="hidden rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/60 px-4 py-3 text-sm text-sky-900 dark:text-sky-200 flex items-center gap-2"></div>
+        <div id="autoHighlightList" class="space-y-3"></div>
       </section>
 
       <!-- Live Auto-Updating Wikipedia Daily Feed -->
@@ -455,10 +485,66 @@
       </div>
     </section>
 
+    <!-- VIEW 4: AUTO-GROWING LIBRARY (v3.0.0) -->
+    <section id="viewLibrary" class="hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 border border-stone-200/90 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+              <i data-lucide="library" class="w-5 h-5 text-sky-500"></i>
+              <span>維基新知庫</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-stone-500 dark:text-slate-400">每天台灣時間 00:30 自動從維基百科「你知道嗎？」收錄新條目，放著也會自己長大。</p>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="librarySearchInput" type="search" placeholder="搜尋新知庫" class="w-full min-h-[42px] pl-10 pr-4 py-2 rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 text-sm text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+
+        <div id="libraryStats" class="grid grid-cols-3 gap-2"></div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-medium text-stone-500 dark:text-slate-400 flex items-center gap-1"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i>最近 30 天每日收錄量</span>
+            <span id="libraryGrowthLabel" class="text-xs text-stone-400 dark:text-slate-500"></span>
+          </div>
+          <div id="libraryGrowthChart" class="flex items-end gap-[3px] h-16 rounded-xl bg-stone-50 dark:bg-slate-800/60 px-2 pt-2"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100 dark:border-slate-800">
+          <div id="libraryFilters" class="inline-flex items-center gap-1 bg-stone-100 dark:bg-slate-800 p-1 rounded-xl">
+            <button type="button" data-library-filter="all" class="library-filter-btn px-3 py-1 rounded-lg text-xs font-semibold transition-all">全部</button>
+            <button type="button" data-library-filter="new" class="library-filter-btn px-3 py-1 rounded-lg text-xs font-semibold transition-all">新收錄</button>
+            <button type="button" data-library-filter="unread" class="library-filter-btn px-3 py-1 rounded-lg text-xs font-semibold transition-all">未讀</button>
+            <button type="button" data-library-filter="week" class="library-filter-btn px-3 py-1 rounded-lg text-xs font-semibold transition-all">本週</button>
+          </div>
+          <a href="./feed.xml" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-orange-600 dark:text-orange-400 inline-flex items-center gap-1 hover:underline">
+            <i data-lucide="rss" class="w-3.5 h-3.5"></i>
+            <span>RSS 訂閱</span>
+          </a>
+        </div>
+
+        <div id="libraryCategoryChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs sm:text-sm text-stone-500 dark:text-slate-400 px-1">
+        <span id="libraryResultCount"></span>
+        <button id="libraryMarkAllReadBtn" type="button" class="text-sky-700 dark:text-sky-400 font-semibold hover:underline">把目前列表全部標為已讀</button>
+      </div>
+
+      <div id="libraryList" class="space-y-6"></div>
+
+      <div class="flex justify-center">
+        <button id="libraryMoreBtn" type="button" class="hidden min-h-[42px] px-5 rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-stone-100 dark:hover:bg-slate-700 text-sm font-semibold text-stone-700 dark:text-slate-200 transition-colors">顯示更多</button>
+      </div>
+    </section>
+
     <footer class="mt-10 pt-6 border-t border-stone-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-400 dark:text-slate-500">
-      <div>每日冷知識 Daily Trivia <span class="font-mono">v2.6.0</span>・支援離線 PWA 與維基百科即時查證</div>
+      <div>每日冷知識 Daily Trivia <span class="font-mono">v3.0.0</span>・支援離線 PWA 與維基百科即時查證</div>
       <div class="flex items-center gap-3">
         <span class="hidden sm:inline">快捷鍵：←/→ 切日期・R 隨機・S 朗讀</span><span>維基百科即時資料依 CC BY-SA 授權</span>
+        <a href="./feed.xml" target="_blank" rel="noopener noreferrer" class="hover:text-stone-700 dark:hover:text-slate-300 underline">RSS</a>
         <a href="https://github.com/KT-bot12/daily-trivia" target="_blank" rel="noopener noreferrer" class="hover:text-stone-700 dark:hover:text-slate-300 underline">GitHub 原始碼</a>
       </div>
     </footer>
@@ -466,7 +552,7 @@
 
   <!-- Mobile Bottom Navigation Bar -->
   <nav aria-label="行動版導覽" class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-stone-200 dark:border-slate-800 px-2 py-1.5">
-    <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+    <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
       <button data-tab="today" type="button" class="mobile-tab min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors">
         <i data-lucide="calendar-days" class="w-5 h-5"></i>
         <span>今日</span>
@@ -478,6 +564,11 @@
       <button data-tab="quiz" type="button" class="mobile-tab min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors">
         <i data-lucide="zap" class="w-5 h-5"></i>
         <span>快問快答</span>
+      </button>
+      <button data-tab="library" type="button" class="mobile-tab relative min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors">
+        <i data-lucide="library" class="w-5 h-5"></i>
+        <span>新知庫</span>
+        <span id="mobileAutoBadge" class="hidden absolute top-0.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-sky-500 text-white text-[10px] font-bold leading-[18px] text-center">0</span>
       </button>
       <button data-tab="saved" type="button" class="mobile-tab min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors relative">
         <i data-lucide="bookmark" class="w-5 h-5"></i>
@@ -2036,6 +2127,311 @@
       renderAll();
     }
 
+    // ===== v3.0.0: 維基新知庫（facts-auto.json，由 GitHub Actions 每天自動收錄） =====
+    let AUTO_FACTS = [];
+    let autoFactsLoadedAt = 0;
+    const AUTO_ALLOWED_URL = 'https://zh.wikipedia.org/';
+
+    async function loadAutoFacts() {
+      try {
+        const res = await fetch('./facts-auto.json', { cache: 'no-cache' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error('Invalid facts-auto.json');
+        AUTO_FACTS = data.filter(x => x && typeof x.id === 'string' && typeof x.question === 'string' && typeof x.sourceUrl === 'string');
+      } catch (err) {
+        // 離線或尚未產生時保持現狀
+      }
+      autoFactsLoadedAt = Date.now();
+      state.autoNewIds = computeAutoNewIds();
+      renderAll();
+    }
+
+    function maybeRefreshAutoFacts() {
+      if (Date.now() - autoFactsLoadedAt > 60 * 60 * 1000) loadAutoFacts();
+    }
+
+    function safeAutoUrl(url) {
+      return typeof url === 'string' && url.startsWith(AUTO_ALLOWED_URL) ? url : '#';
+    }
+
+    function sortedAutoFacts() {
+      return AUTO_FACTS.slice().sort((a, b) =>
+        (b.addedOn || '').localeCompare(a.addedOn || '') || String(b.id).localeCompare(String(a.id)));
+    }
+
+    function daysAgoKey(n) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - n);
+      return getLocalDateKey(d);
+    }
+
+    function getAutoSeenIds() {
+      const stored = loadStorage('dt_auto_seen_v1', null);
+      if (Array.isArray(stored)) return new Set(stored);
+      // 第一次使用：只把最近 2 天收錄的當成「新」
+      const cutoff = daysAgoKey(1);
+      return new Set(AUTO_FACTS.filter(x => (x.addedOn || '') < cutoff).map(x => x.id));
+    }
+
+    function computeAutoNewIds() {
+      const seen = getAutoSeenIds();
+      return AUTO_FACTS.filter(x => !seen.has(x.id)).map(x => x.id);
+    }
+
+    function countUnseenAuto() {
+      const seen = getAutoSeenIds();
+      return AUTO_FACTS.filter(x => !seen.has(x.id)).length;
+    }
+
+    function markAutoSeen() {
+      if (!AUTO_FACTS.length) return;
+      // 只記住目前題庫裡的 id，避免無限增長
+      saveStorage('dt_auto_seen_v1', AUTO_FACTS.map(x => x.id));
+    }
+
+    function toggleAutoRead(id, forceRead) {
+      const has = state.autoRead.includes(id);
+      if (forceRead === true && has) return;
+      state.autoRead = has && forceRead !== true
+        ? state.autoRead.filter(x => x !== id)
+        : Array.from(new Set([...state.autoRead, id]));
+      saveStorage('dt_auto_read_v1', state.autoRead);
+    }
+
+    function formatShortDate(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+      if (!m) return '';
+      return `${Number(m[2])} 月 ${Number(m[3])} 日`;
+    }
+
+    function formatGroupDate(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+      if (!m) return '更早';
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      if (iso === daysAgoKey(0)) return '今天';
+      if (iso === daysAgoKey(1)) return '昨天';
+      return formatChineseDate(d);
+    }
+
+    function autoCategoryPill(item) {
+      const cat = CATEGORIES[item.category];
+      if (cat) {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${cat.pill}"><i data-lucide="${cat.icon}" class="w-3 h-3"></i>${cat.name}</span>`;
+      }
+      return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 border border-stone-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"><i data-lucide="shapes" class="w-3 h-3"></i>綜合</span>';
+    }
+
+    function autoCardHtml(item, compact) {
+      const isRead = state.autoRead.includes(item.id);
+      const isNew = state.autoNewIds.includes(item.id);
+      const url = safeAutoUrl(item.sourceUrl);
+      return `
+        <article class="rounded-2xl border p-4 space-y-2 transition-colors ${isRead ? 'border-stone-200/70 dark:border-slate-800 bg-stone-50/70 dark:bg-slate-900/60' : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-900'}">
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${autoCategoryPill(item)}
+            ${isNew ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-500 text-white">新</span>' : ''}
+            <span class="text-[11px] font-mono text-stone-400 dark:text-slate-500 ml-auto">${escapeHtml(formatShortDate(item.addedOn))}收錄</span>
+          </div>
+          <h3 class="text-sm sm:text-base font-bold leading-relaxed ${isRead ? 'text-stone-600 dark:text-slate-400' : 'text-stone-900 dark:text-white'}">${escapeHtml(item.question)}</h3>
+          ${item.summary ? `<p class="text-sm leading-relaxed text-stone-600 dark:text-slate-300 ${compact ? 'line-clamp-3' : ''}">${escapeHtml(item.summary)}</p>` : ''}
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" data-auto-open="${escapeHtml(item.id)}" class="text-xs font-semibold text-sky-700 dark:text-sky-400 hover:underline inline-flex items-center gap-1">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>${escapeHtml(item.sourceTitle || '維基百科')}
+            </a>
+            <button type="button" data-auto-read="${escapeHtml(item.id)}" class="min-h-[34px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${isRead ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-slate-300 hover:bg-stone-200 dark:hover:bg-slate-700'}">
+              <i data-lucide="${isRead ? 'check' : 'lightbulb'}" class="w-3.5 h-3.5"></i>${isRead ? '已讀' : '標為已讀'}
+            </button>
+          </div>
+        </article>`;
+    }
+
+    function renderAutoHighlight() {
+      const listEl = document.getElementById('autoHighlightList');
+      const metaEl = document.getElementById('autoHighlightMeta');
+      const bannerEl = document.getElementById('autoHighlightBanner');
+      if (!listEl) return;
+      if (!AUTO_FACTS.length) {
+        metaEl.textContent = '';
+        bannerEl.classList.add('hidden');
+        listEl.innerHTML = `
+          <div class="rounded-2xl bg-stone-50 dark:bg-slate-800/60 border border-dashed border-stone-300 dark:border-slate-700 p-4 text-sm text-stone-500 dark:text-slate-400 leading-relaxed">
+            新知庫會在每天台灣時間 00:30 自動從維基百科「你知道嗎？」收錄新條目。第一批收錄後就會出現在這裡。
+          </div>`;
+        return;
+      }
+      const items = sortedAutoFacts();
+      metaEl.textContent = `共 ${AUTO_FACTS.length} 則・最近收錄 ${formatShortDate(items[0].addedOn)}`;
+      const unseen = countUnseenAuto();
+      if (unseen > 0) {
+        bannerEl.innerHTML = `<i data-lucide="gift" class="w-4 h-4 shrink-0"></i><span>上次來之後，新知庫多了 <strong>${unseen}</strong> 則新條目。</span>`;
+        bannerEl.classList.remove('hidden');
+      } else {
+        bannerEl.classList.add('hidden');
+      }
+      listEl.innerHTML = items.slice(0, 3).map(it => autoCardHtml(it, true)).join('');
+    }
+
+    function getLibraryFiltered() {
+      const q = state.librarySearch.trim().toLowerCase();
+      const weekCutoff = daysAgoKey(6);
+      return sortedAutoFacts().filter(it => {
+        if (state.libraryCategory !== 'all') {
+          const cat = CATEGORIES[it.category] ? it.category : 'other';
+          if (cat !== state.libraryCategory) return false;
+        }
+        if (state.libraryFilter === 'new' && !state.autoNewIds.includes(it.id)) return false;
+        if (state.libraryFilter === 'unread' && state.autoRead.includes(it.id)) return false;
+        if (state.libraryFilter === 'week' && (it.addedOn || '') < weekCutoff) return false;
+        if (q) {
+          const hay = `${it.question} ${it.summary || ''} ${it.article || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderLibraryView() {
+      const listEl = document.getElementById('libraryList');
+      if (!listEl) return;
+      const total = AUTO_FACTS.length;
+      const weekCutoff = daysAgoKey(6);
+      const weekCount = AUTO_FACTS.filter(x => (x.addedOn || '') >= weekCutoff).length;
+      const readCount = AUTO_FACTS.filter(x => state.autoRead.includes(x.id)).length;
+
+      const stat = (label, value, tone) => `
+        <div class="rounded-xl ${tone} px-3 py-2.5">
+          <div class="text-[11px] font-medium opacity-80">${label}</div>
+          <div class="text-lg sm:text-xl font-bold">${value}</div>
+        </div>`;
+      document.getElementById('libraryStats').innerHTML =
+        stat('累積收錄', total, 'bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200') +
+        stat('本週新增', `+${weekCount}`, 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200') +
+        stat('你已讀', `${readCount}`, 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200');
+
+      // 30-day growth chart
+      const counts = [];
+      for (let i = 29; i >= 0; i--) {
+        const key = daysAgoKey(i);
+        counts.push({ key, n: AUTO_FACTS.filter(x => x.addedOn === key).length });
+      }
+      const max = Math.max(1, ...counts.map(c => c.n));
+      document.getElementById('libraryGrowthChart').innerHTML = counts.map(c => {
+        const h = c.n === 0 ? 4 : Math.max(12, Math.round((c.n / max) * 100));
+        return `<div class="flex-1 rounded-t ${c.n ? 'bg-sky-500/80 dark:bg-sky-400/80' : 'bg-stone-200 dark:bg-slate-700'}" style="height:${h}%" title="${escapeHtml(formatShortDate(c.key))}：${c.n} 則"></div>`;
+      }).join('');
+      const monthTotal = counts.reduce((s, c) => s + c.n, 0);
+      document.getElementById('libraryGrowthLabel').textContent = `30 天共 +${monthTotal} 則`;
+
+      document.querySelectorAll('.library-filter-btn').forEach(btn => {
+        const active = btn.dataset.libraryFilter === state.libraryFilter;
+        btn.className = active
+          ? 'library-filter-btn px-3 py-1 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-700 text-stone-900 dark:text-white shadow-sm'
+          : 'library-filter-btn px-3 py-1 rounded-lg text-xs font-semibold transition-all text-stone-500 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white';
+      });
+
+      const present = new Set(AUTO_FACTS.map(x => (CATEGORIES[x.category] ? x.category : 'other')));
+      const chips = [['all', '全部領域']]
+        .concat(Object.keys(CATEGORIES).filter(k => present.has(k)).map(k => [k, CATEGORIES[k].name]))
+        .concat(present.has('other') ? [['other', '綜合']] : []);
+      document.getElementById('libraryCategoryChips').innerHTML = chips.map(([k, name]) => {
+        const active = state.libraryCategory === k;
+        return `<button type="button" data-library-cat="${k}" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${active ? 'bg-sky-500 text-white border-sky-500' : 'bg-white dark:bg-slate-800 text-stone-600 dark:text-slate-300 border-stone-200 dark:border-slate-700 hover:border-sky-400'}">${name}</button>`;
+      }).join('');
+
+      const filtered = getLibraryFiltered();
+      document.getElementById('libraryResultCount').textContent = total
+        ? `顯示 ${Math.min(filtered.length, state.libraryLimit)} / ${filtered.length} 則`
+        : '';
+      document.getElementById('libraryMarkAllReadBtn').classList.toggle('hidden', filtered.length === 0);
+
+      if (!total) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-stone-300 dark:border-slate-700 p-6 text-center text-sm text-stone-500 dark:text-slate-400 leading-relaxed">
+            <i data-lucide="sprout" class="w-6 h-6 mx-auto mb-2 text-sky-500"></i>
+            新知庫還是空的。每天台灣時間 00:30 會自動收錄維基百科「你知道嗎？」的新條目，過幾天再回來看看吧！
+          </div>`;
+        document.getElementById('libraryMoreBtn').classList.add('hidden');
+        return;
+      }
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="text-center text-sm text-stone-500 dark:text-slate-400 py-8">沒有符合條件的條目</div>';
+        document.getElementById('libraryMoreBtn').classList.add('hidden');
+        return;
+      }
+
+      const shown = filtered.slice(0, state.libraryLimit);
+      const groups = [];
+      shown.forEach(it => {
+        const last = groups[groups.length - 1];
+        if (last && last.key === it.addedOn) last.items.push(it);
+        else groups.push({ key: it.addedOn, items: [it] });
+      });
+      listEl.innerHTML = groups.map(g => `
+        <div class="space-y-3">
+          <h3 class="text-sm font-bold text-stone-700 dark:text-slate-300 px-1 flex items-center gap-2">
+            <span>${escapeHtml(formatGroupDate(g.key))}</span>
+            <span class="text-xs font-medium text-stone-400 dark:text-slate-500">收錄 ${g.items.length} 則</span>
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${g.items.map(it => autoCardHtml(it, false)).join('')}</div>
+        </div>`).join('');
+      document.getElementById('libraryMoreBtn').classList.toggle('hidden', filtered.length <= state.libraryLimit);
+    }
+
+    function setupLibraryEvents() {
+      document.addEventListener('click', (e) => {
+        const readBtn = e.target.closest('[data-auto-read]');
+        if (readBtn) {
+          toggleAutoRead(readBtn.dataset.autoRead);
+          renderAll();
+          return;
+        }
+        const openLink = e.target.closest('[data-auto-open]');
+        if (openLink) {
+          toggleAutoRead(openLink.dataset.autoOpen, true);
+          setTimeout(renderAll, 0);
+          return;
+        }
+        const filterBtn = e.target.closest('[data-library-filter]');
+        if (filterBtn) {
+          state.libraryFilter = filterBtn.dataset.libraryFilter;
+          state.libraryLimit = 40;
+          renderLibraryView();
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+        const catBtn = e.target.closest('[data-library-cat]');
+        if (catBtn) {
+          state.libraryCategory = catBtn.dataset.libraryCat;
+          state.libraryLimit = 40;
+          renderLibraryView();
+          if (window.lucide) lucide.createIcons();
+        }
+      });
+      const search = document.getElementById('librarySearchInput');
+      if (search) {
+        search.addEventListener('input', () => {
+          state.librarySearch = search.value;
+          state.libraryLimit = 40;
+          renderLibraryView();
+          if (window.lucide) lucide.createIcons();
+        });
+      }
+      document.getElementById('libraryMoreBtn').addEventListener('click', () => {
+        state.libraryLimit += 40;
+        renderLibraryView();
+        if (window.lucide) lucide.createIcons();
+      });
+      document.getElementById('libraryMarkAllReadBtn').addEventListener('click', () => {
+        const ids = getLibraryFiltered().slice(0, state.libraryLimit).map(x => x.id);
+        state.autoRead = Array.from(new Set([...state.autoRead, ...ids]));
+        saveStorage('dt_auto_read_v1', state.autoRead);
+        renderAll();
+        showToast(`已將 ${ids.length} 則標為已讀`);
+      });
+    }
+
     function updateTotalCountLabels() {
       const total = FACTS.length;
       const h = document.getElementById('headerTotalCount');
@@ -2090,7 +2486,14 @@
       quizMode: loadStorage('dt_quiz_mode_v1', false),
       revealedIds: [],
       streak: loadStorage('dt_streak_v1', { count: 1, lastDate: '' }),
-      isSpeaking: false
+      isSpeaking: false,
+      // v3.0.0: 維基新知庫
+      autoRead: loadStorage('dt_auto_read_v1', []),
+      autoNewIds: [],
+      libraryFilter: 'all',
+      libraryCategory: 'all',
+      librarySearch: '',
+      libraryLimit: 40
     };
 
     let deferredInstallPrompt = null;
@@ -2793,14 +3196,23 @@
       document.querySelectorAll('.mobile-tab').forEach(btn => {
         const active = btn.dataset.tab === state.activeTab;
         btn.className = active
-          ? 'mobile-tab min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 transition-colors'
-          : 'mobile-tab min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-stone-500 dark:text-slate-400 transition-colors';
+          ? 'mobile-tab relative min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 transition-colors'
+          : 'mobile-tab relative min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-stone-500 dark:text-slate-400 transition-colors';
       });
 
       document.getElementById('viewToday').classList.toggle('hidden', state.activeTab !== 'today');
       document.getElementById('viewExplore').classList.toggle('hidden', state.activeTab !== 'explore');
       document.getElementById('viewQuiz').classList.toggle('hidden', state.activeTab !== 'quiz');
       document.getElementById('viewSaved').classList.toggle('hidden', state.activeTab !== 'saved');
+      document.getElementById('viewLibrary').classList.toggle('hidden', state.activeTab !== 'library');
+
+      const unseen = countUnseenAuto();
+      ['desktopAutoBadge', 'mobileAutoBadge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = unseen > 99 ? '99+' : unseen;
+        el.classList.toggle('hidden', unseen === 0);
+      });
     }
 
     function renderActionButtons(learnedBtn, saveBtn, factId) {
@@ -3314,8 +3726,9 @@
     function exportProgressJson() {
       const payload = {
         app: 'daily-trivia',
-        version: '2.5.0',
+        version: '3.0.0',
         exportedAt: new Date().toISOString(),
+        autoRead: state.autoRead,
         learned: state.learned,
         favorites: state.favorites,
         streak: state.streak,
@@ -3354,7 +3767,11 @@
           }
           if (Array.isArray(data.favorites)) {
             state.favorites = Array.from(new Set([...state.favorites, ...data.favorites]));
-            saveStorage('dt_favs_v1', state.favorites);
+            saveStorage('dt_favorites_v1', state.favorites);
+          }
+          if (Array.isArray(data.autoRead)) {
+            state.autoRead = Array.from(new Set([...state.autoRead, ...data.autoRead]));
+            saveStorage('dt_auto_read_v1', state.autoRead);
           }
           if (data.streak && typeof data.streak.count === 'number') {
             if (!state.streak || data.streak.count > state.streak.count) {
@@ -3381,8 +3798,11 @@
     }
 
     function renderAll() {
+      if (state.activeTab === 'library') markAutoSeen();
       renderNavigation();
       renderTodayView();
+      renderAutoHighlight();
+      renderLibraryView();
       renderExploreView();
       renderQuizView();
       renderSavedView();
@@ -3401,6 +3821,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         checkAutoDateRollover();
+        maybeRefreshAutoFacts();
       }
     });
 
@@ -3413,6 +3834,8 @@
       updateTotalCountLabels();
       renderAll();
       loadFactsFromJson();
+      loadAutoFacts();
+      setupLibraryEvents();
       loadLiveWikipediaForCurrentDate(false);
 
       // Brand click -> Today
