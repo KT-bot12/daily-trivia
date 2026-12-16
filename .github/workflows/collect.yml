@@ -1,0 +1,46 @@
+name: 每日收集維基新知
+
+on:
+  schedule:
+    # 每天台灣時間 00:30（UTC 16:30）執行
+    - cron: '30 16 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect-wiki
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 從維基百科「你知道嗎？」收集新知
+        run: python3 scripts/collect_wiki_dyk.py --out facts-auto.json --facts facts.json --feed feed.xml
+
+      - name: 驗證題庫
+        run: |
+          python3 scripts/validate_facts.py facts.json
+          python3 scripts/validate_auto.py facts-auto.json
+
+      - name: 有新增時提交並推送
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add facts-auto.json feed.xml
+          if git diff --cached --quiet; then
+            echo "今天沒有新的條目"
+            exit 0
+          fi
+          COUNT=$(python3 -c "import json,sys,datetime;d=json.load(open('facts-auto.json',encoding='utf-8'));t=(datetime.datetime.utcnow()+datetime.timedelta(hours=8)).date().isoformat();print(sum(1 for x in d if x['addedOn']==t))")
+          git commit -m "chore(auto): 收錄 ${COUNT} 則維基新知"
+          git push

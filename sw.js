@@ -1,11 +1,14 @@
-const CACHE_NAME = 'daily-trivia-v2.5.0';
+const CACHE_NAME = 'daily-trivia-v3.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',
   './facts.json',
+  './facts-auto.json',
   './manifest.json',
   './assets/icon-192.png',
-  './assets/icon-512.png'
+  './assets/icon-512.png',
+  './assets/vendor/tailwind.css',
+  './assets/vendor/lucide.min.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -27,7 +30,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Only cache same-origin core assets; let external APIs (Wikipedia/CDN) pass through naturally
+  // 只快取同網域的檔案（含 assets/vendor 的樣式與圖示），維基百科等外部 API 直接連線
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(req)
@@ -38,7 +41,13 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+        .catch(() =>
+          caches.match(req, { ignoreSearch: true }).then((cached) => {
+            if (cached) return cached;
+            if (req.mode === 'navigate') return caches.match('./index.html');
+            return Response.error();
+          })
+        )
     );
   }
 });
