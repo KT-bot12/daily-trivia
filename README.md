@@ -18,8 +18,8 @@
 .
 ├── index.html              # 主應用程式（響應式 UI、圖卡引擎、語音朗讀、成就系統）
 ├── facts.json              # 精選冷知識題庫（8 大領域 62 則，每則皆附維基百科連結）
-├── facts-auto.json         # 維基新知庫（每天自動收錄，請勿手動整理順序）
-├── feed.xml                # 新知庫 RSS 訂閱檔（自動產生）
+├── facts-auto.json         # 維基新知庫的內附備份（每日最新版在 auto-data 分支）
+├── feed.xml                # 新知庫 RSS 訂閱檔的內附備份（每日最新版在 auto-data 分支）
 ├── manifest.json           # PWA 應用程式設定檔
 ├── sw.js                   # Service Worker 離線快取引擎
 ├── tailwind.config.js      # Tailwind 樣式設定（產生 assets/vendor/tailwind.css 用）
@@ -61,7 +61,7 @@ npx tailwindcss@3.4.17 -c tailwind.config.js -i src/tailwind.css -o assets/vendo
 ```
 
 ## 自動收錄怎麼運作
-- `.github/workflows/collect.yml` 每天台灣時間 00:30 執行 `scripts/collect_wiki_dyk.py`：讀取中文維基百科首頁（繁體）的「你知道嗎？」，排除已收錄或與精選題庫重複的條目，每次最多收 12 則，寫入 `facts-auto.json` 與 `feed.xml` 後自動提交。使用 GitHub 內建的權杖，不需要另外建立個人存取權杖。
+- `.github/workflows/collect.yml` 每天台灣時間 00:30 執行 `scripts/collect_wiki_dyk.py`：讀取中文維基百科首頁（繁體）的「你知道嗎？」，排除已收錄或與精選題庫重複的條目，每次最多收 12 則，寫入 `facts-auto.json` 與 `feed.xml` 後提交到 `auto-data` 分支（`main` 有保護規則，機器人不能直接推送；網站會從 `auto-data` 分支讀取最新資料）。使用 GitHub 內建的權杖，不需要另外建立個人存取權杖。想立刻收一次，可到 Actions 的「每日收集維基新知」按 Run workflow。
 - 想立刻跑一次：到 GitHub 專案的 **Actions → 每日收集維基新知 → Run workflow**。
 - 如果維基百科改版導致抓不到內容，該次執行會失敗並由 GitHub 寄信通知，網站其他功能不受影響。
 - 本機測試（不連網）：

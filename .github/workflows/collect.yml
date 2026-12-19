@@ -1,17 +1,30 @@
 name: 每日收集維基新知
 
+# 收錄結果存在 auto-data 分支（只放 facts-auto.json、feed.xml、README.md），
+# 網站從那裡讀取最新資料。main 分支有保護規則（必須透過合併請求），
+# 機器人不能直接推送到 main，所以每日資料不寫進 main。
+# 開合併請求改到收集程式時，會實際連線維基百科試跑一次，但不提交任何東西。
+
 on:
   schedule:
     # 每天台灣時間 00:30（UTC 16:30）執行
     - cron: '30 16 * * *'
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/collect_wiki_dyk.py'
+      - 'scripts/validate_auto.py'
+      - '.github/workflows/collect.yml'
 
 permissions:
   contents: write
 
 concurrency:
-  group: collect-wiki
+  group: collect-wiki-${{ github.event_name == 'pull_request' && github.ref || 'data' }}
   cancel-in-progress: false
+
+env:
+  DATA_BRANCH: auto-data
 
 jobs:
   collect:
@@ -24,6 +37,16 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: 取出 auto-data 分支上已收錄的資料
+        run: |
+          if git fetch --depth=1 origin "+refs/heads/$DATA_BRANCH:refs/remotes/origin/$DATA_BRANCH"; then
+            git show "origin/$DATA_BRANCH:facts-auto.json" > facts-auto.json
+            git show "origin/$DATA_BRANCH:feed.xml" > feed.xml || true
+            echo "已讀取 $(python3 -c "import json;print(len(json.load(open('facts-auto.json',encoding='utf-8'))))") 則已收錄條目"
+          else
+            echo "auto-data 分支還不存在，從 main 的 facts-auto.json 開始"
+          fi
+
       - name: 從維基百科「你知道嗎？」收集新知
         run: python3 scripts/collect_wiki_dyk.py --out facts-auto.json --facts facts.json --feed feed.xml
 
@@ -32,15 +55,29 @@ jobs:
           python3 scripts/validate_facts.py facts.json
           python3 scripts/validate_auto.py facts-auto.json
 
-      - name: 有新增時提交並推送
+      - name: 有新增時提交到 auto-data 分支
+        if: github.event_name != 'pull_request'
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          set -euo pipefail
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          if git rev-parse --verify --quiet "origin/$DATA_BRANCH" >/dev/null; then
+            git worktree add data "origin/$DATA_BRANCH"
+            cd data
+            git switch -c "$DATA_BRANCH"
+          else
+            git worktree add --detach data
+            cd data
+            git switch --orphan "$DATA_BRANCH"
+            printf '%s\n' "# auto-data" "" "這個分支由 GitHub Actions「每日收集維基新知」每天自動更新，網站從這裡讀取最新的維基新知庫。請不要手動修改，也不要合併到 main。" > README.md
+            git add README.md
+          fi
+          cp ../facts-auto.json ../feed.xml .
           git add facts-auto.json feed.xml
           if git diff --cached --quiet; then
             echo "今天沒有新的條目"
             exit 0
           fi
-          COUNT=$(python3 -c "import json,sys,datetime;d=json.load(open('facts-auto.json',encoding='utf-8'));t=(datetime.datetime.utcnow()+datetime.timedelta(hours=8)).date().isoformat();print(sum(1 for x in d if x['addedOn']==t))")
+          COUNT=$(python3 -c "import json,datetime;d=json.load(open('facts-auto.json',encoding='utf-8'));t=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).date().isoformat();print(sum(1 for x in d if x['addedOn']==t))")
           git commit -m "chore(auto): 收錄 ${COUNT} 則維基新知"
-          git push
+          git push origin "HEAD:refs/heads/$DATA_BRANCH"

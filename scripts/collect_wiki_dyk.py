@@ -87,7 +87,7 @@ def fetch_page_html(page):
         "disablelimitreport": "1",
         "disableeditsection": "1",
     }
-    data = http_get_json(API + "?" + urllib.parse.urlencode(params))
+    data = http_get_json(API + "?" + urllib.parse.urlencode(params), headers={"Accept-Language": "zh-tw"})
     text = data.get("parse", {}).get("text")
     if not text:
         raise FetchError(f"no HTML for page {page}: {str(data)[:200]}")
@@ -211,10 +211,18 @@ def fetch_summary(title):
     data = http_get_json(url, headers={"Accept-Language": "zh-tw"})
     if data.get("type") == "disambiguation":
         raise FetchError(f"{title} is a disambiguation page")
+    canonical = data.get("title") or title
+    # title 是條目原本的標題（常是簡體）；displaytitle 才是轉成繁體後的顯示標題
+    display = strip_tags(data.get("displaytitle") or "") or canonical
     return {
-        "title": data.get("title") or title,
+        "title": display,
+        "wikiTitle": canonical,
         "extract": (data.get("extract") or "").strip(),
     }
+
+
+def strip_tags(text):
+    return html.unescape(re.sub(r"<[^>]+>", "", text or "")).strip()
 
 
 def trim_summary(text, limit=SUMMARY_MAX_CHARS):
@@ -257,6 +265,7 @@ def curated_articles(facts):
 
 def build_new_items(candidates, existing, curated, today, summarize=fetch_summary, offline=False):
     known = {normalize_key(x["article"]) for x in existing} | curated
+    known |= {normalize_key(x["wikiTitle"]) for x in existing if x.get("wikiTitle")}
     seq_prefix = "w" + today.strftime("%Y%m%d")
     used_ids = {x["id"] for x in existing}
     new_items = []
@@ -266,7 +275,7 @@ def build_new_items(candidates, existing, curated, today, summarize=fetch_summar
         key = normalize_key(cand["article"])
         if key in known:
             continue
-        summary = {"title": cand["article"], "extract": ""}
+        summary = {"title": cand["article"], "wikiTitle": cand["article"], "extract": ""}
         if not offline:
             try:
                 summary = summarize(cand["article"])
@@ -275,7 +284,8 @@ def build_new_items(candidates, existing, curated, today, summarize=fetch_summar
                 continue
             time.sleep(0.5)
         article = summary["title"]
-        if normalize_key(article) in known:
+        wiki_title = summary.get("wikiTitle") or cand["article"]
+        if normalize_key(article) in known or normalize_key(wiki_title) in known:
             continue
         n = 1
         while f"{seq_prefix}{n:02d}" in used_ids:
@@ -284,14 +294,16 @@ def build_new_items(candidates, existing, curated, today, summarize=fetch_summar
         used_ids.add(item_id)
         known.add(key)
         known.add(normalize_key(article))
+        known.add(normalize_key(wiki_title))
         new_items.append({
             "id": item_id,
             "question": cand["question"],
             "article": article,
+            "wikiTitle": wiki_title,
             "summary": trim_summary(summary["extract"]),
             "category": guess_category(cand["question"], summary["extract"]),
             "sourceTitle": f"維基百科：{article}",
-            "sourceUrl": article_url(article),
+            "sourceUrl": article_url(wiki_title),
             "addedOn": today.isoformat(),
         })
     return new_items
@@ -367,6 +379,8 @@ def main(argv=None):
     print(f"adding {len(new_items)} new items")
     for it in new_items:
         print(f"  + {it['id']} [{it['category']}] {it['article']}")
+        print(f"      問：{it['question']}")
+        print(f"      摘要：{it['summary'][:80]}")
 
     merged = existing + new_items
     if args.dry_run:

@@ -55,6 +55,23 @@ class BuildTests(unittest.TestCase):
         self.assertLessEqual(len(item["summary"]), c.SUMMARY_MAX_CHARS + 2)
         self.assertTrue(item["sourceUrl"].startswith("https://zh.wikipedia.org/zh-tw/"))
 
+    def test_uses_traditional_display_title(self):
+        cands = [{"question": "……杜鹃花有上千個雜交種？", "article": "杜鹃花"}]
+
+        def summary(title):
+            return {"title": "杜鵑花", "wikiTitle": "杜鹃花", "extract": "杜鵑花是一種植物。"}
+
+        new = c.build_new_items(cands, [], set(), datetime.date(2026, 12, 19), summarize=summary)
+        self.assertEqual(new[0]["article"], "杜鵑花")
+        self.assertEqual(new[0]["wikiTitle"], "杜鹃花")
+        self.assertIn("%E6%9D%9C%E9%B9%83", new[0]["sourceUrl"])  # 連結用原標題
+        # 隔天再出現（不論簡繁）都不重複收錄
+        again = c.build_new_items(cands, new, set(), datetime.date(2026, 12, 20), summarize=summary)
+        self.assertEqual(again, [])
+
+    def test_strip_tags(self):
+        self.assertEqual(c.strip_tags('<span class="x">杜鵑花</span>與<i>雜交種</i>'), "杜鵑花與雜交種")
+
     def test_feed_is_valid_xml(self):
         import xml.etree.ElementTree as ET
         items = [{"id": "w1", "question": "……A & B？", "summary": "<x>", "sourceUrl": "https://zh.wikipedia.org/zh-tw/A", "addedOn": "2026-12-16"}]
