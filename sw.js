@@ -1,4 +1,6 @@
-const CACHE_NAME = 'daily-trivia-v3.0.0';
+const CACHE_NAME = 'daily-trivia-v3.1.0';
+// 每日收錄的新知庫放在 auto-data 分支，也要能離線讀取
+const AUTO_DATA_URL = 'https://raw.githubusercontent.com/KT-bot12/daily-trivia/auto-data/facts-auto.json';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -30,8 +32,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // 只快取同網域的檔案（含 assets/vendor 的樣式與圖示），維基百科等外部 API 直接連線
-  if (url.origin === self.location.origin) {
+  // 只快取同網域的檔案（含 assets/vendor 的樣式與圖示）與新知庫資料，維基百科等外部 API 直接連線
+  if (url.origin === self.location.origin || url.origin + url.pathname === AUTO_DATA_URL) {
     event.respondWith(
       fetch(req)
         .then((res) => {
